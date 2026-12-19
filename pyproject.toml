@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jtron"
+version = "2.0.0"
+description = "JTRON — Cross-platform AI Personal Assistant with Neural Orb HUD & Voice (Linux & Windows)"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.11"
+dependencies = [
+    "textual>=1.0",
+    "rich>=13.0",
+    "httpx>=0.27",
+    "pydantic>=2.0",
+    "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+voice = ["edge-tts>=7.0", "numpy>=1.24"]
+browser = ["playwright>=1.45"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+jtron = "jarvis.cli:main"
+jarvis = "jarvis.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+jarvis = ["ui/*.tcss", "hud/*.html", "hud/*.svg"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_default_fixture_loop_scope = "function"

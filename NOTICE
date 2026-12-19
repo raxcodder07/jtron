@@ -1,0 +1,19 @@
+PROJECT JARVIS — Open-Source Attribution Notice
+===============================================
+
+This project builds upon and adapts open-source components under the Apache License, Version 2.0:
+
+1. OpenJarvis (https://github.com/open-jarvis/OpenJarvis)
+   Copyright The OpenJarvis Authors and contributors
+   Developed at Hazy Research and the Scaling Intelligence Lab, Stanford University.
+   Used via `vendor/OpenJarvis` (NIMEngine, OllamaEngine, EventBus, security scanners,
+   ApprovalStore, LocalFactStore, and CLI pass-through).
+
+2. OpenUltron (https://github.com/codeWithNitish01/OpenUltron)
+   Copyright 2026 Nitish (https://github.com/codeWithNitish01)
+   Adapted modules & assets (converted for Ubuntu Linux / Wayland):
+   - owner_lock.py (local owner-key guard)
+   - ultron_voice.py (Hindi/Hinglish voice detection & deep neural TTS tuning)
+   - voice_id.py (short-utterance speech-duration guard & enrollment prompts)
+   - configs/ultron/prompts/personas/ultron.md & neutral.md
+   - Linux AT-SPI2 adaptation of OpenUltron's Pilot concept (`linux_pilot.py`)

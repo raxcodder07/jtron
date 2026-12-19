@@ -1,0 +1,529 @@
+/* JARVIS Mark-XC Holographic HUD — themes: jarvis (cyan), ultron (crimson), matrix (emerald) */
+
+Screen {
+    background: #030812;
+    color: #dcfaff;
+    layout: vertical;
+}
+
+Screen.theme-ultron {
+    background: #0a0305;
+    color: #ffe4e8;
+}
+
+Screen.theme-matrix {
+    background: #020a05;
+    color: #d9ffe5;
+}
+
+#outer-frame {
+    height: 1fr;
+    border: heavy #00a8c6;
+    border-title-color: #00f0ff;
+    border-title-style: bold;
+    border-title-align: left;
+    border-subtitle-color: #38bdf8;
+    border-subtitle-align: right;
+    padding: 0 1;
+    margin: 0;
+    background: #040b16;
+}
+
+Screen.theme-ultron #outer-frame {
+    border: heavy #c81e3a;
+    border-title-color: #ff2244;
+    border-subtitle-color: #ff6b35;
+    background: #0e0407;
+}
+
+Screen.theme-matrix #outer-frame {
+    border: heavy #16a34a;
+    border-title-color: #00ff66;
+    border-subtitle-color: #4ade80;
+    background: #030f07;
+}
+
+/* Row 1: Upper band — Brain (left) + wide TOOLS + live Sparklines banner (right) */
+#top-row {
+    height: 11;
+    layout: horizontal;
+    margin-bottom: 0;
+}
+
+#brain-panel {
+    width: 32;
+    min-width: 24;
+    height: 100%;
+    border: heavy #00f0ff;
+    border-title-color: #67e8f9;
+    border-title-style: bold;
+    border-title-align: center;
+    background: #061322;
+    padding: 0 1;
+    content-align: center middle;
+}
+
+Screen.theme-ultron #brain-panel {
+    border: heavy #ff2244;
+    border-title-color: #ff6b81;
+    background: #17060a;
+}
+
+Screen.theme-matrix #brain-panel {
+    border: heavy #00ff66;
+    border-title-color: #86efac;
+    background: #04170b;
+}
+
+#tools-banner {
+    width: 1fr;
+    height: 100%;
+    border: tall #0284c7;
+    border-title-color: #38bdf8;
+    border-title-style: bold;
+    border-title-align: center;
+    background: #050f1d;
+    margin-left: 1;
+    padding: 0 1;
+    layout: vertical;
+}
+
+Screen.theme-ultron #tools-banner {
+    border: tall #9f1239;
+    border-title-color: #ff4d6d;
+    background: #120508;
+}
+
+Screen.theme-matrix #tools-banner {
+    border: tall #15803d;
+    border-title-color: #4ade80;
+    background: #041209;
+}
+
+#tools-grid {
+    height: 7;
+    layout: horizontal;
+    align: center middle;
+}
+
+#telemetry-strip {
+    height: 2;
+    layout: horizontal;
+    align: center middle;
+}
+
+.spark-label {
+    width: 6;
+    height: 1;
+    color: #38bdf8;
+    text-style: bold;
+    padding-right: 1;
+}
+
+Screen.theme-ultron .spark-label {
+    color: #ff6b81;
+}
+
+Screen.theme-matrix .spark-label {
+    color: #4ade80;
+}
+
+.telemetry-spark {
+    width: 1fr;
+    height: 1;
+    color: #00f0ff;
+    background: #020810;
+    margin-right: 1;
+}
+
+#ram-spark {
+    color: #00ff88;
+}
+
+Screen.theme-ultron .telemetry-spark {
+    color: #ff2244;
+    background: #0a0305;
+}
+
+Screen.theme-ultron #ram-spark {
+    color: #ff6b35;
+}
+
+Screen.theme-matrix .telemetry-spark {
+    color: #00ff66;
+    background: #020a05;
+}
+
+.tool-card {
+    width: 1fr;
+    height: 6;
+    border: round #0c4a6e;
+    background: #07192b;
+    padding: 0 1;
+    content-align: center middle;
+}
+
+Screen.theme-ultron .tool-card {
+    border: round #6b1124;
+    background: #1a070c;
+}
+
+Screen.theme-matrix .tool-card {
+    border: round #14532d;
+    background: #051b0d;
+}
+
+.tool-card.running {
+    border: heavy #00ff88;
+    background: #052e1e;
+    color: #bbf7d0;
+}
+
+.tool-card.offline {
+    border: round #1e293b;
+    color: #64748b;
+}
+
+.tool-card.error {
+    border: heavy #ff0055;
+    background: #2b0814;
+}
+
+/* Row 2: Middle largest band — 3 side-by-side holographic workspace panels */
+#workspace-row {
+    height: 1fr;
+    layout: horizontal;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.workspace-panel {
+    width: 1fr;
+    height: 100%;
+    border: round #0e7490;
+    border-title-color: #38e8ff;
+    border-title-style: bold;
+    border-title-align: center;
+    background: #040d18;
+    padding: 0 1;
+}
+
+Screen.theme-ultron .workspace-panel {
+    border: round #881337;
+    border-title-color: #ff6b81;
+    background: #100407;
+}
+
+Screen.theme-matrix .workspace-panel {
+    border: round #15803d;
+    border-title-color: #4ade80;
+    background: #031008;
+}
+
+#tasks-panel {
+    width: 2fr;
+}
+
+#assistant-panel {
+    width: 3fr;
+    margin-left: 1;
+    margin-right: 1;
+    border: heavy #00f0ff;
+    background: #04101e;
+}
+
+Screen.theme-ultron #assistant-panel {
+    border: heavy #ff2244;
+    background: #130508;
+}
+
+Screen.theme-matrix #assistant-panel {
+    border: heavy #00ff66;
+    background: #031309;
+}
+
+#activity-panel {
+    width: 2fr;
+}
+
+.workspace-panel.maximized {
+    width: 1fr;
+    margin-left: 0;
+    margin-right: 0;
+    border: double #00f0ff;
+}
+
+Screen.theme-ultron .workspace-panel.maximized {
+    border: double #ff2244;
+}
+
+Screen.theme-matrix .workspace-panel.maximized {
+    border: double #00ff66;
+}
+
+.workspace-panel.hidden-panel {
+    display: none;
+}
+
+.workspace-log {
+    height: 1fr;
+    background: transparent;
+    color: #e2fbff;
+    scrollbar-color: #0891b2;
+    scrollbar-background: #030812;
+}
+
+Screen.theme-ultron .workspace-log {
+    color: #ffe8ec;
+    scrollbar-color: #be123c;
+}
+
+Screen.theme-matrix .workspace-log {
+    color: #e2ffe9;
+    scrollbar-color: #16a34a;
+}
+
+#stream-live {
+    height: auto;
+    max-height: 6;
+    color: #a5f3fc;
+    background: #072033;
+    border-left: thick #00f0ff;
+    padding: 0 1;
+    display: none;
+}
+
+Screen.theme-ultron #stream-live {
+    color: #fecdd3;
+    background: #24070e;
+    border-left: thick #ff2244;
+}
+
+Screen.theme-matrix #stream-live {
+    color: #bbf7d0;
+    background: #062411;
+    border-left: thick #00ff66;
+}
+
+#stream-live.visible {
+    display: block;
+}
+
+/* Row 3: Bottom slim TYPE / SPEAK command deck */
+#input-bar {
+    height: 3;
+    layout: horizontal;
+    border: heavy #00f0ff;
+    border-title-color: #67e8f9;
+    border-title-style: bold;
+    border-title-align: left;
+    background: #061423;
+    padding: 0 1;
+    margin-top: 0;
+}
+
+Screen.theme-ultron #input-bar {
+    border: heavy #ff2244;
+    border-title-color: #ff6b81;
+    background: #17050a;
+}
+
+Screen.theme-matrix #input-bar {
+    border: heavy #00ff66;
+    border-title-color: #86efac;
+    background: #04170b;
+}
+
+#prompt-chevron {
+    width: 2;
+    height: 1;
+    color: #00f0ff;
+    text-style: bold;
+}
+
+Screen.theme-ultron #prompt-chevron {
+    color: #ff2244;
+}
+
+Screen.theme-matrix #prompt-chevron {
+    color: #00ff66;
+}
+
+#command-input {
+    width: 1fr;
+    height: 1;
+    border: none;
+    background: transparent;
+    color: #f0fdff;
+}
+
+#command-input:focus {
+    border: none;
+}
+
+.hud-btn {
+    height: 1;
+    border: none;
+    margin-left: 1;
+    text-style: bold;
+}
+
+#theme-btn {
+    width: 6;
+    min-width: 5;
+    background: #164e63;
+    color: #cffafe;
+}
+
+Screen.theme-ultron #theme-btn {
+    background: #881337;
+    color: #ffe4e6;
+}
+
+Screen.theme-matrix #theme-btn {
+    background: #14532d;
+    color: #dcfce7;
+}
+
+#orb-btn {
+    width: 6;
+    min-width: 5;
+    background: #082f49;
+    color: #7dd3fc;
+}
+
+#mic-btn {
+    width: 6;
+    min-width: 5;
+    background: #0c4a6e;
+    color: #e0f2fe;
+}
+
+#mic-btn.active {
+    background: #059669;
+    color: #ecfdf5;
+}
+
+#stop-btn {
+    width: 6;
+    min-width: 5;
+    background: #9f1239;
+    color: #ffe4e6;
+}
+
+/* Status bar */
+#status-bar {
+    height: 1;
+    background: #020b14;
+    color: #7dd3fc;
+    padding: 0 1;
+}
+
+Screen.theme-ultron #status-bar {
+    background: #100306;
+    color: #fda4af;
+}
+
+Screen.theme-matrix #status-bar {
+    background: #020c05;
+    color: #86efac;
+}
+
+/* Compact responsive mode for small terminals (<95 cols or <26 lines, incl. 80x24) */
+Screen.compact #outer-frame {
+    padding: 0;
+}
+
+Screen.compact #top-row {
+    height: 6;
+    layout: horizontal;
+}
+
+Screen.compact #brain-panel {
+    width: 24;
+    min-width: 20;
+    height: 6;
+    padding: 0 1;
+}
+
+Screen.compact #tools-banner {
+    width: 1fr;
+    height: 6;
+    margin-left: 1;
+    padding: 0 1;
+}
+
+Screen.compact #tools-grid {
+    layout: horizontal;
+    height: 1fr;
+}
+
+Screen.compact #telemetry-strip {
+    display: none;
+}
+
+Screen.compact .tool-card {
+    width: 1fr;
+    height: 4;
+    padding: 0;
+    margin: 0;
+}
+
+Screen.compact #workspace-row {
+    height: 1fr;
+    layout: horizontal;
+}
+
+Screen.compact #tasks-panel {
+    display: none;
+}
+
+Screen.compact #activity-panel {
+    display: none;
+}
+
+Screen.compact #assistant-panel {
+    width: 1fr;
+    height: 100%;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+Screen.compact #orb-btn,
+Screen.compact #theme-btn {
+    display: none;
+}
+
+/* Approval Modal */
+ApprovalModal {
+    align: center middle;
+    background: rgba(2, 8, 16, 0.86);
+}
+
+#approval-box {
+    width: 68;
+    max-width: 92%;
+    height: auto;
+    border: double #f59e0b;
+    border-title-color: #fbbf24;
+    border-title-style: bold;
+    background: #091522;
+    padding: 1 2;
+}
+
+#approval-buttons {
+    height: 3;
+    align: center middle;
+    margin-top: 1;
+}
+
+#approve-btn {
+    background: #047857;
+    color: #ecfdf5;
+    margin-right: 2;
+}
+
+#deny-btn {
+    background: #9f1239;
+    color: #ffe4e6;
+}

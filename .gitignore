@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+.venv/
+.venv-*/
+venv/
+
+# Secrets & credentials (NEVER commit!)
+.env
+*.env
+.env.*
+owner.key
+phone.key
+*.key
+*.pem
+
+# Local user data, databases, voiceprints, logs & runtime state
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.npz
+*.pid
+*.log
+*.jsonl
+*.bak
+browser_profile/
+desktop_launch.log
+
+# Heavy external upstream clone (optional; JTRON works standalone without it)
+vendor/OpenJarvis/

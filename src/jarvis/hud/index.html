@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TERMINAL JARVIS — Neural Orb HUD</title>
+<style>
+  :root {
+    --bg: #020810;
+    --panel: rgba(5, 18, 32, 0.88);
+    --panel-alt: rgba(3, 13, 24, 0.92);
+    --cyan: #00e5ff;
+    --blue: #2f9bff;
+    --green: #00ff9d;
+    --amber: #ffb300;
+    --red: #ff3b5c;
+    --text: #d8f6ff;
+    --muted: #5c8aa0;
+    --border: rgba(0, 229, 255, 0.42);
+    --glow: 0 0 18px rgba(0, 229, 255, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: radial-gradient(circle at 18% 20%, #052036 0%, var(--bg) 52%, #010409 100%);
+    color: var(--text);
+    font-family: "JetBrains Mono", "Ubuntu Mono", "Fira Code", ui-monospace, monospace;
+    overflow: hidden;
+  }
+  /* Subtle scanline grid matching futuristic JARVIS aesthetic */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0,229,255,0.018) 0px, rgba(0,229,255,0.018) 1px, transparent 1px, transparent 3px);
+    z-index: 99;
+  }
+  /* Outer frame mirroring the user's hand-drawn sketch: "Terminal JARVIS" */
+  .frame {
+    height: 100vh;
+    padding: 8px 10px 10px;
+    display: grid;
+    grid-template-rows: auto 1fr 1.65fr auto auto;
+    gap: 8px;
+    border: 1px solid var(--border);
+    box-shadow: inset 0 0 28px rgba(0, 229, 255, 0.08);
+  }
+  .title-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 6px;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    color: var(--cyan);
+  }
+  .title-strip .brand { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 8px var(--green);
+    display: inline-block;
+  }
+  .dot.offline { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .dot.error { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .pills { display: flex; gap: 10px; font-size: 11px; letter-spacing: 0.06em; color: var(--muted); }
+  .pills span b { color: var(--text); font-weight: 600; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--glow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+  .panel-hdr {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--cyan);
+    padding: 5px 10px;
+    border-bottom: 1px solid rgba(0,229,255,0.2);
+    background: rgba(0, 229, 255, 0.045);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-transform: uppercase;
+  }
+  .panel-hdr .sub { color: var(--muted); font-size: 9px; letter-spacing: 0.08em; }
+
+  /* Sketch TOP ROW: Brain (upper-left) + Wide TOOLS (upper-right) */
+  .top-row {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 8px;
+    min-height: 215px;
+  }
+  .brain-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 4px;
+  }
+  #orb-canvas {
+    width: 184px;
+    height: 184px;
+    display: block;
+  }
+  .orb-meta {
+    position: absolute;
+    bottom: 6px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .state-badge {
+    color: var(--cyan);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-shadow: 0 0 8px rgba(0,229,255,0.65);
+  }
+  .state-badge.listening { color: var(--green); text-shadow: 0 0 8px rgba(0,255,157,0.7); }
+  .state-badge.thinking { color: var(--blue); }
+  .state-badge.speaking { color: #9df4ff; }
+  .state-badge.executing { color: var(--amber); }
+  .state-badge.error { color: var(--red); }
+  .state-badge.offline { color: var(--muted); }
+
+  .tools-grid {
+    flex: 1;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    align-items: stretch;
+  }
+  .tool-tile {
+    background: var(--panel-alt);
+    border: 1px solid rgba(0,229,255,0.28);
+    border-radius: 6px;
+    padding: 10px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+  }
+  .tool-tile.active {
+    border-color: var(--cyan);
+    box-shadow: 0 0 18px rgba(0,229,255,0.38);
+    transform: translateY(-2px);
+  }
+  .tool-tile.disabled { opacity: 0.45; border-style: dashed; }
+  .tool-icon { font-size: 20px; color: var(--cyan); }
+  .tool-name { font-size: 10px; letter-spacing: 0.12em; color: var(--text); font-weight: 700; }
+  .tool-status {
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    letter-spacing: 0.1em;
+    background: rgba(0,255,157,0.12);
+    color: var(--green);
+    border: 1px solid rgba(0,255,157,0.35);
+  }
+  .tool-tile.active .tool-status { background: rgba(0,229,255,0.18); color: var(--cyan); border-color: var(--cyan); }
+  .tool-tile.disabled .tool-status { background: rgba(255,179,0,0.1); color: var(--amber); border-color: rgba(255,179,0,0.3); }
+
+  /* Sketch MIDDLE ROW: 3 TOOLS workspace panels */
+  .mid-row {
+    display: grid;
+    grid-template-columns: 1.25fr 1.15fr 1fr;
+    gap: 8px;
+    min-height: 0;
+  }
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .scroll-area::-webkit-scrollbar { width: 5px; }
+  .scroll-area::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.3); border-radius: 4px; }
+
+  .msg {
+    padding: 7px 9px;
+    border-radius: 6px;
+    border-left: 2px solid var(--cyan);
+    background: rgba(0,229,255,0.045);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg.user { border-left-color: var(--green); background: rgba(0,255,157,0.05); align-self: flex-end; max-width: 92%; }
+  .msg.err { border-left-color: var(--red); background: rgba(255,59,92,0.08); }
+  .msg-meta { font-size: 9px; color: var(--muted); margin-bottom: 3px; letter-spacing: 0.08em; display: flex; gap: 6px; align-items: center; }
+  .tier {
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 8px;
+    background: rgba(0,229,255,0.16);
+    color: var(--cyan);
+    border: 1px solid rgba(0,229,255,0.3);
+  }
+  .tier.AGENT { background: rgba(255,179,0,0.16); color: var(--amber); border-color: rgba(255,179,0,0.4); }
+  .tier.LOCAL { background: rgba(0,255,157,0.14); color: var(--green); border-color: rgba(0,255,157,0.35); }
+  .tier.CLARIFY { background: rgba(255,59,92,0.16); color: var(--red); border-color: rgba(255,59,92,0.4); }
+
+  .approval-card {
+    border: 1px solid var(--amber);
+    background: rgba(255, 179, 0, 0.09);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .approval-btns { display: flex; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: rgba(0,229,255,0.08);
+    color: var(--cyan);
+    border-radius: 5px;
+    padding: 5px 11px;
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .btn:hover { background: rgba(0,229,255,0.2); box-shadow: 0 0 10px rgba(0,229,255,0.25); }
+  .btn.approve { border-color: var(--green); color: var(--green); background: rgba(0,255,157,0.12); }
+  .btn.deny, .btn.stop { border-color: var(--red); color: var(--red); background: rgba(255,59,92,0.12); }
+  .btn.active-mic { border-color: var(--green); color: var(--green); box-shadow: 0 0 12px rgba(0,255,157,0.45); }
+
+  .gauge { display: flex; flex-direction: column; gap: 3px; }
+  .gauge-lbl { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+  .gauge-lbl b { color: var(--text); }
+  .bar { height: 5px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: linear-gradient(90deg, var(--blue), var(--cyan)); transition: width 0.4s; }
+
+  .list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    background: rgba(0,229,255,0.035);
+    border: 1px solid rgba(0,229,255,0.12);
+    font-size: 11px;
+  }
+  .list-item button {
+    font-size: 10px; padding: 1px 6px; cursor: pointer;
+    background: transparent; border: 1px solid rgba(0,255,157,0.4); color: var(--green); border-radius: 3px;
+  }
+  .act-row { font-size: 10px; color: var(--muted); border-bottom: 1px solid rgba(0,229,255,0.08); padding: 3px 0; }
+  .act-row b { color: var(--cyan); }
+  .sec-title { font-size: 9px; letter-spacing: 0.14em; color: var(--cyan); margin-top: 6px; opacity: 0.85; }
+
+  /* Sketch BOTTOM BAR: wide "TYPE / speak" */
+  .input-bar {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto auto;
+    gap: 8px;
+    padding: 7px 10px;
+    align-items: center;
+  }
+  #cmd-input {
+    background: rgba(0, 12, 24, 0.9);
+    border: 1px solid rgba(0,229,255,0.35);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+  }
+  #cmd-input:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,229,255,0.22); }
+  #cmd-input::placeholder { color: var(--muted); }
+
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    padding: 0 6px;
+    letter-spacing: 0.06em;
+  }
+  .footer b { color: var(--cyan); font-weight: 600; }
+
+  @media (max-width: 1024px) {
+    .top-row { grid-template-columns: 220px 1fr; }
+    .tools-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .mid-row { grid-template-columns: 1fr 1fr; }
+    .mid-row > .panel:last-child { display: none; }
+  }
+  @media (max-width: 720px) {
+    .top-row { grid-template-columns: 1fr; }
+    .mid-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <!-- Outer frame header -->
+  <div class="title-strip">
+    <div class="brand">
+      <span id="conn-dot" class="dot"></span>
+      <span>TERMINAL JARVIS · NEURAL ORB HUD</span>
+      <span id="safe-badge" style="color:#ffb300;display:none">[SAFE MODE]</span>
+    </div>
+    <div class="pills">
+      <span>CPU <b id="hdr-cpu">--%</b></span>
+      <span>RAM <b id="hdr-ram">--/--</b></span>
+      <span>NET <b id="hdr-net">CHECK</b></span>
+      <span>OLLAMA <b id="hdr-ollama">--</b></span>
+      <span id="hdr-clock">--:--:--</span>
+    </div>
+  </div>
+
+  <!-- TOP ROW (mirrors sketch): Brain upper-left + wide TOOLS upper-right -->
+  <div class="top-row">
+    <section class="panel">
+      <div class="panel-hdr">
+        <span>BRAIN</span>
+        <span class="sub" id="orb-provider">hybrid</span>
+      </div>
+      <div class="brain-body">
+        <canvas id="orb-canvas" width="220" height="220"></canvas>
+        <div class="orb-meta">
+          <span id="orb-state" class="state-badge">IDLE</span>
+          <span id="orb-model">initializing</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-hdr">
+        <span>TOOLS</span>
+        <span class="sub" id="active-task-label">All subsystems nominal</span>
+      </div>
+      <div class="tools-grid" id="tools-grid"></div>
+    </section>
+  </div>
+
+  <!-- MIDDLE ROW (mirrors sketch): 3 TOOLS workspace panels -->
+  <div class="mid-row">
+    <section class="panel">
+      <div class="panel-hdr">
+        <span>TOOLS · CONVERSATION</span>
+        <span class="sub">Streaming</span>
+      </div>
+      <div class="scroll-area" id="chat-log"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-hdr">
+        <span>TOOLS · WORKSPACE &amp; ACTIVITY</span>
+        <span class="sub" id="approval-count">0 approvals</span>
+      </div>
+      <div class="scroll-area" id="activity-log">
+        <div id="approvals-box"></div>
+        <div class="sec-title">LIVE ACTION AUDIT</div>
+        <div id="audit-rows"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-hdr">
+        <span>TOOLS · SYSTEM &amp; TASKS</span>
+        <span class="sub" id="mem-count">0 mem</span>
+      </div>
+      <div class="scroll-area">
+        <div class="gauge"><div class="gauge-lbl"><span>CPU</span><b id="g-cpu">0%</b></div><div class="bar"><div id="b-cpu" style="width:0%"></div></div></div>
+        <div class="gauge"><div class="gauge-lbl"><span>RAM</span><b id="g-ram">0%</b></div><div class="bar"><div id="b-ram" style="width:0%"></div></div></div>
+        <div class="gauge"><div class="gauge-lbl"><span>DISK</span><b id="g-disk">0%</b></div><div class="bar"><div id="b-disk" style="width:0%"></div></div></div>
+        <div class="sec-title">OPEN TASKS</div>
+        <form id="task-quick-form" style="display:flex;gap:4px;margin-bottom:4px">
+          <input id="task-quick-input" placeholder="New task..." style="flex:1;min-width:0;background:rgba(0,12,24,0.85);border:1px solid rgba(0,229,255,0.28);border-radius:4px;color:var(--text);font-family:inherit;font-size:10px;padding:3px 6px" />
+          <button type="submit" class="btn" style="padding:2px 7px;font-size:10px">+</button>
+        </form>
+        <div id="tasks-list"></div>
+        <div class="sec-title">REMINDERS</div>
+        <div id="reminders-list"></div>
+        <div class="sec-title">RECENT NOTES</div>
+        <div id="notes-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- BOTTOM BAR (mirrors sketch): wide TYPE / speak -->
+  <form class="panel input-bar" id="cmd-form">
+    <input id="cmd-input" autocomplete="off" placeholder="TYPE / SPEAK — e.g. 'open firefox', '25 * 48', 'add task finish docs', '/help'..." />
+    <button type="submit" class="btn">SEND</button>
+    <button type="button" id="mic-btn" class="btn">MIC</button>
+    <button type="button" id="tts-btn" class="btn">TTS</button>
+    <button type="button" id="stop-btn" class="btn stop">STOP</button>
+  </form>
+
+  <div class="footer">
+    <span>Provider: <b id="ft-provider">--</b> · Model: <b id="ft-model">--</b></span>
+    <span>Localhost <b>127.0.0.1</b> · CSRF Guarded · Shortcuts: <b>/help</b> <b>/tasks</b> <b>/models</b> <b>/stop</b></span>
+  </div>
+</div>
+
+<script>
+(() => {
+  const TOOL_META = {
+    SYSTEM: "⚙",
+    BROWSER: "◎",
+    FILES: "▣",
+    DEVELOPER: "</>",
+    RESEARCH: "◈",
+    MEMORY: "◉",
+    AUTOMATION: "⚡",
+  };
+  let currentState = "idle";
+  let voiceListening = false;
+  let ttsEnabled = false;
+  let micLevel = 0;
+  let streamEl = null;
+  let cmdHistory = [];
+  let histIdx = -1;
+
+  // --- Clock ---
+  function tickClock() {
+    document.getElementById("hdr-clock").textContent = new Date().toLocaleTimeString();
+  }
+  tickClock(); setInterval(tickClock, 1000);
+
+  // --- Neural Orb Canvas (volumetric glow, orbital rings, particles, state-driven) ---
+  const canvas = document.getElementById("orb-canvas");
+  const ctx = canvas.getContext("2d");
+  const particles = Array.from({ length: 42 }, (_, i) => ({
+    angle: (Math.PI * 2 * i) / 42,
+    radius: 56 + (i % 5) * 9,
+    speed: 0.004 + (i % 7) * 0.0018,
+    size: 1.2 + (i % 3) * 0.7,
+    tilt: 0.35 + (i % 4) * 0.14,
+  }));
+  const STATE_PALETTE = {
+    idle:      { core: "#e6fbff", mid: "#00e5ff", outer: "rgba(0,180,255,0.20)", speed: 1.0 },
+    listening: { core: "#e8fff5", mid: "#00ff9d", outer: "rgba(0,255,157,0.28)", speed: 1.8 },
+    thinking:  { core: "#eef6ff", mid: "#2f9bff", outer: "rgba(47,155,255,0.32)", speed: 3.1 },
+    speaking:  { core: "#ffffff", mid: "#7bf2ff", outer: "rgba(123,242,255,0.34)", speed: 2.5 },
+    executing: { core: "#fff7e0", mid: "#ffb300", outer: "rgba(255,179,0,0.28)", speed: 2.8 },
+    error:     { core: "#ffe6ea", mid: "#ff3b5c", outer: "rgba(255,59,92,0.30)", speed: 1.4 },
+    offline:   { core: "#cfd8dc", mid: "#607d8b", outer: "rgba(96,125,139,0.18)", speed: 0.5 },
+  };
+  let t = 0;
+  function drawOrb() {
+    const w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2;
+    const pal = STATE_PALETTE[currentState] || STATE_PALETTE.idle;
+    t += 0.016 * pal.speed;
+    ctx.clearRect(0, 0, w, h);
+
+    const basePulse = currentState === "speaking" || currentState === "listening"
+      ? 1 + Math.sin(t * 5.2) * 0.06
+      : 1 + Math.sin(t * 1.9) * 0.04;
+    const pulse = basePulse + (currentState === "listening" ? micLevel * 0.22 : 0);
+
+    // Outer volumetric halo
+    const halo = ctx.createRadialGradient(cx, cy, 12, cx, cy, 98 * pulse);
+    halo.addColorStop(0, pal.mid + "66");
+    halo.addColorStop(0.45, pal.outer);
+    halo.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 98 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Concentric orbital rings
+    for (let r = 0; r < 3; r++) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t * (r % 2 === 0 ? 0.5 : -0.7) + r * 1.05);
+      ctx.scale(1, 0.42 + r * 0.22);
+      ctx.strokeStyle = pal.mid + (r === 0 ? "cc" : "66");
+      ctx.lineWidth = r === 0 ? 2 : 1.1;
+      ctx.setLineDash(r === 1 ? [14, 10] : []);
+      ctx.beginPath();
+      ctx.arc(0, 0, 56 + r * 16, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Reactive particles
+    for (const p of particles) {
+      p.angle += p.speed * pal.speed;
+      const x = cx + Math.cos(p.angle) * p.radius * pulse;
+      const y = cy + Math.sin(p.angle) * p.radius * p.tilt * pulse;
+      ctx.fillStyle = pal.core;
+      ctx.globalAlpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(p.angle * 2 + t));
+      ctx.beginPath();
+      ctx.arc(x, y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Glowing inner energy core
+    const core = ctx.createRadialGradient(cx, cy, 2, cx, cy, 38 * pulse);
+    core.addColorStop(0, pal.core);
+    core.addColorStop(0.55, pal.mid);
+    core.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 38 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    requestAnimationFrame(drawOrb);
+  }
+  drawOrb();
+
+  function setOrbState(state, detail) {
+    currentState = state || "idle";
+    const el = document.getElementById("orb-state");
+    el.textContent = currentState.toUpperCase();
+    el.className = "state-badge " + currentState;
+    if (detail) document.getElementById("active-task-label").textContent = detail;
+  }
+
+  const TOOL_ACTIONS = {
+    SYSTEM: { cmd: "/system", hint: "System CPU/RAM/Disk status" },
+    BROWSER: { cmd: "open brave", hint: "Open Brave browser" },
+    FILES: { cmd: "find all pdf files in Downloads", hint: "Search PDFs in Downloads" },
+    DEVELOPER: { cmd: "inspect my project", hint: "Inspect active codebase" },
+    RESEARCH: { fill: "search ", hint: "Search the web" },
+    MEMORY: { cmd: "/memory", hint: "Show memory stats" },
+    AUTOMATION: { cmd: "/tasks", hint: "Show tasks & automation" },
+  };
+  function renderTools(tools) {
+    const grid = document.getElementById("tools-grid");
+    grid.innerHTML = "";
+    Object.entries(TOOL_META).forEach(([name, icon]) => {
+      const st = (tools && tools[name]) || "READY";
+      const meta = TOOL_ACTIONS[name] || {};
+      const tile = document.createElement("div");
+      tile.className = "tool-tile" + (st === "ACTIVE" ? " active" : st === "DISABLED" ? " disabled" : "");
+      tile.style.cursor = "pointer";
+      tile.title = meta.hint || name;
+      tile.innerHTML = `<div class="tool-icon">${icon}</div><div class="tool-name">${name}</div><div class="tool-status">${st}</div>`;
+      tile.onclick = async () => {
+        if (meta.fill) {
+          input.value = meta.fill;
+          input.focus();
+          return;
+        }
+        if (meta.cmd) {
+          addMessage("user", meta.cmd);
+          const resp = await fetch("/v1/jarvis/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: meta.cmd, channel: "hud" }),
+          });
+          if (!resp.ok) addMessage("assistant", `HTTP ${resp.status}`, { layer: "CLARIFY" }, true);
+        }
+      };
+      grid.appendChild(tile);
+    });
+  }
+
+  function addMessage(role, text, meta = {}, isErr = false) {
+    const log = document.getElementById("chat-log");
+    const div = document.createElement("div");
+    div.className = "msg " + (role === "user" ? "user" : "") + (isErr ? " err" : "");
+    const m = document.createElement("div");
+    m.className = "msg-meta";
+    const badge = meta.layer ? `<span class="tier ${meta.layer}">${meta.layer}</span>` : "";
+    const lat = meta.latency_ms !== undefined ? `<span>${meta.latency_ms} ms</span>` : "";
+    const mod = meta.model ? `<span>${meta.model}</span>` : "";
+    m.innerHTML = `<span>${role === "user" ? "YOU" : "JARVIS"}</span>${badge}${lat}${mod}`;
+    const body = document.createElement("div");
+    body.textContent = text;
+    div.appendChild(m);
+    div.appendChild(body);
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    return body;
+  }
+
+  function applyStatus(s) {
+    document.getElementById("hdr-cpu").textContent = `${s.cpu_percent}%`;
+    document.getElementById("hdr-ram").textContent = `${s.ram_used_gb}/${s.ram_total_gb}G`;
+    document.getElementById("hdr-net").textContent = s.net_online ? "ONLINE" : "OFFLINE";
+    document.getElementById("hdr-ollama").textContent = s.ollama_available ? "ON" : "OFF";
+    document.getElementById("g-cpu").textContent = `${s.cpu_percent}%`;
+    document.getElementById("b-cpu").style.width = `${Math.min(100, s.cpu_percent)}%`;
+    document.getElementById("g-ram").textContent = `${s.ram_percent}%`;
+    document.getElementById("b-ram").style.width = `${Math.min(100, s.ram_percent)}%`;
+    document.getElementById("g-disk").textContent = `${s.disk_percent}%`;
+    document.getElementById("b-disk").style.width = `${Math.min(100, s.disk_percent)}%`;
+    document.getElementById("orb-provider").textContent = s.provider || "hybrid";
+    document.getElementById("orb-model").textContent = (s.model || "").split("/").pop() || "ready";
+    document.getElementById("ft-provider").textContent = s.provider || "--";
+    document.getElementById("ft-model").textContent = s.model || "--";
+    document.getElementById("mem-count").textContent = `${s.memory_count || 0} mem`;
+    document.getElementById("approval-count").textContent = `${s.pending_approvals || 0} approvals`;
+    document.getElementById("safe-badge").style.display = s.safe_mode ? "inline" : "none";
+    voiceListening = Boolean(s.voice_listening);
+    ttsEnabled = Boolean(s.tts_enabled);
+    document.getElementById("mic-btn").classList.toggle("active-mic", voiceListening);
+    document.getElementById("tts-btn").classList.toggle("active-mic", ttsEnabled);
+    const dot = document.getElementById("conn-dot");
+    dot.className = "dot" + (!s.net_online ? " offline" : s.state === "error" ? " error" : "");
+    setOrbState(s.state, s.active_task || s.state_detail);
+    renderTools(s.tools);
+  }
+
+  async function refreshSidePanels() {
+    try {
+      const [tRes, rRes, nRes, aRes, apRes] = await Promise.all([
+        fetch("/v1/jarvis/tasks").then(r => r.json()),
+        fetch("/v1/jarvis/reminders").then(r => r.json()),
+        fetch("/v1/jarvis/notes").then(r => r.json()),
+        fetch("/v1/jarvis/actions?limit=12").then(r => r.json()),
+        fetch("/v1/jarvis/approvals").then(r => r.json()),
+      ]);
+      const tl = document.getElementById("tasks-list");
+      tl.innerHTML = (tRes.tasks || []).map(t =>
+        `<div class="list-item"><span>#${t.id} ${escapeHtml(t.title)}</span><button data-tid="${t.id}">✓</button></div>`
+      ).join("") || `<div style="color:var(--muted);font-size:10px">No open tasks</div>`;
+      tl.querySelectorAll("button[data-tid]").forEach(btn => {
+        btn.onclick = async () => {
+          await fetch("/v1/jarvis/tasks/complete", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: Number(btn.dataset.tid) }),
+          });
+          refreshSidePanels();
+        };
+      });
+      document.getElementById("reminders-list").innerHTML = (rRes.reminders || []).map(r =>
+        `<div class="list-item"><span>${escapeHtml(r.message)}</span></div>`
+      ).join("") || `<div style="color:var(--muted);font-size:10px">No reminders</div>`;
+      document.getElementById("notes-list").innerHTML = (nRes.notes || []).slice(0, 4).map(n =>
+        `<div class="list-item"><span>${escapeHtml(n.title)}</span></div>`
+      ).join("") || `<div style="color:var(--muted);font-size:10px">No notes</div>`;
+      document.getElementById("audit-rows").innerHTML = (aRes.actions || []).map(a =>
+        `<div class="act-row"><b>${escapeHtml(a.tool)}</b> [${escapeHtml(a.permission)}] · ${escapeHtml((a.result_preview || "").slice(0, 90))}</div>`
+      ).join("");
+      const box = document.getElementById("approvals-box");
+      box.innerHTML = (apRes.approvals || []).map(ap =>
+        `<div class="approval-card">
+          <div><b>APPROVAL REQUIRED #${escapeHtml(ap.id)}</b></div>
+          <div>${escapeHtml(ap.action)}</div>
+          <div style="color:var(--muted)">${escapeHtml(ap.reason)}</div>
+          <div class="approval-btns">
+            <button class="btn approve" data-aid="${escapeHtml(ap.id)}" data-ok="1">APPROVE</button>
+            <button class="btn deny" data-aid="${escapeHtml(ap.id)}" data-ok="0">DENY</button>
+          </div>
+        </div>`
+      ).join("");
+      box.querySelectorAll("button[data-aid]").forEach(btn => {
+        btn.onclick = async () => {
+          const r = await fetch("/v1/jarvis/approvals", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: btn.dataset.aid, approved: btn.dataset.ok === "1" }),
+          }).then(x => x.json());
+          addMessage("assistant", r.message || "Updated approval.", { layer: "INSTANT" });
+          refreshSidePanels();
+        };
+      });
+    } catch (_) {}
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  // --- SSE live connection ---
+  function connectSSE() {
+    const es = new EventSource("/v1/jarvis/events");
+    es.addEventListener("system_tick", e => applyStatus(JSON.parse(e.data)));
+    es.addEventListener("state", e => {
+      const d = JSON.parse(e.data);
+      setOrbState(d.state, d.detail);
+      if (d.active_tool) refreshSidePanels();
+    });
+    es.addEventListener("chat_chunk", e => {
+      const d = JSON.parse(e.data);
+      if (!streamEl) streamEl = addMessage("assistant", "", { layer: "STREAM" });
+      streamEl.textContent += d.delta || "";
+      const log = document.getElementById("chat-log");
+      log.scrollTop = log.scrollHeight;
+    });
+    es.addEventListener("chat_done", e => {
+      const d = JSON.parse(e.data);
+      if (streamEl) {
+        streamEl.textContent = d.reply || streamEl.textContent;
+        streamEl = null;
+      } else {
+        addMessage("assistant", d.reply || "", d, Boolean(d.error));
+      }
+      refreshSidePanels();
+    });
+    es.addEventListener("approval_request", () => refreshSidePanels());
+    es.addEventListener("approval_resolved", () => refreshSidePanels());
+    es.addEventListener("chat_user", e => {
+      const d = JSON.parse(e.data);
+      if (d.channel === "voice") addMessage("user", "🎤 " + (d.text || ""));
+    });
+    es.addEventListener("task_update", e => {
+      const d = JSON.parse(e.data);
+      if (d.detail) {
+        const rows = document.getElementById("audit-rows");
+        const row = document.createElement("div");
+        row.className = "act-row";
+        row.innerHTML = `<b>${escapeHtml(d.stage || "AGENT")}</b> · ${escapeHtml(String(d.detail).slice(0, 140))}`;
+        rows.prepend(row);
+      } else {
+        refreshSidePanels();
+      }
+    });
+    es.addEventListener("clear", () => { document.getElementById("chat-log").innerHTML = ""; });
+    es.addEventListener("mic_level", e => {
+      const d = JSON.parse(e.data);
+      micLevel = Number(d.level || 0);
+    });
+    es.addEventListener("stopped", e => {
+      const d = JSON.parse(e.data);
+      addMessage("assistant", d.message || "Stopped.", { layer: "INSTANT" }, true);
+      streamEl = null;
+      micLevel = 0;
+      voiceListening = false;
+      document.getElementById("mic-btn").classList.remove("active-mic");
+    });
+    es.onerror = () => {
+      setOrbState("offline", "Reconnecting to backend...");
+      document.getElementById("conn-dot").className = "dot offline";
+    };
+  }
+
+  // --- Input & controls ---
+  const input = document.getElementById("cmd-input");
+  document.getElementById("cmd-form").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    cmdHistory.unshift(text); histIdx = -1;
+    input.value = "";
+    addMessage("user", text);
+    try {
+      const resp = await fetch("/v1/jarvis/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, channel: "hud" }),
+      });
+      if (!resp.ok) {
+        const errBody = await resp.text();
+        addMessage("assistant", `HTTP ${resp.status}: ${errBody.slice(0, 200)}`, { layer: "CLARIFY" }, true);
+      }
+    } catch (err) {
+      addMessage("assistant", "Backend unreachable: " + err, { layer: "OFFLINE" }, true);
+    }
+  });
+  input.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowUp" && cmdHistory.length) {
+      histIdx = Math.min(cmdHistory.length - 1, histIdx + 1);
+      input.value = cmdHistory[histIdx];
+      ev.preventDefault();
+    } else if (ev.key === "ArrowDown") {
+      histIdx = Math.max(-1, histIdx - 1);
+      input.value = histIdx === -1 ? "" : cmdHistory[histIdx];
+      ev.preventDefault();
+    }
+  });
+  document.getElementById("task-quick-form").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const ti = document.getElementById("task-quick-input");
+    const title = ti.value.trim();
+    if (!title) return;
+    ti.value = "";
+    await fetch("/v1/jarvis/tasks", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }),
+    });
+    refreshSidePanels();
+  });
+  document.getElementById("mic-btn").onclick = async () => {
+    voiceListening = !voiceListening;
+    document.getElementById("mic-btn").classList.toggle("active-mic", voiceListening);
+    await fetch("/v1/jarvis/voice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listening: voiceListening }) });
+  };
+  document.getElementById("tts-btn").onclick = async () => {
+    ttsEnabled = !ttsEnabled;
+    document.getElementById("tts-btn").classList.toggle("active-mic", ttsEnabled);
+    await fetch("/v1/jarvis/voice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tts: ttsEnabled }) });
+  };
+  document.getElementById("stop-btn").onclick = async () => {
+    await fetch("/v1/jarvis/stop", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  };
+
+  renderTools({});
+  addMessage("assistant", "JARVIS Neural Orb HUD online. Connected to unified 127.0.0.1 backend.\nTry instant commands ('what time is it', '25 * 48', 'check my RAM', 'open firefox') or /help.", { layer: "INSTANT" });
+  connectSSE();
+  refreshSidePanels();
+  setInterval(refreshSidePanels, 15000);
+})();
+</script>
+</body>
+</html>

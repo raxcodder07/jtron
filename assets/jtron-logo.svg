@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <!-- Deep obsidian background gradient -->
+    <radialGradient id="bgGrad" cx="50%" cy="46%" r="62%">
+      <stop offset="0%" stop-color="#072a45"/>
+      <stop offset="55%" stop-color="#031222"/>
+      <stop offset="100%" stop-color="#01070f"/>
+    </radialGradient>
+
+    <!-- Outer volumetric cyan halo -->
+    <radialGradient id="haloGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.58"/>
+      <stop offset="42%" stop-color="#1996ff" stop-opacity="0.24"/>
+      <stop offset="76%" stop-color="#0077ff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Incandescent Neural Orb core -->
+    <radialGradient id="coreGrad" cx="46%" cy="42%" r="52%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="28%" stop-color="#b8f7ff"/>
+      <stop offset="62%" stop-color="#00e5ff"/>
+      <stop offset="100%" stop-color="#0066cc" stop-opacity="0.1"/>
+    </radialGradient>
+
+    <!-- Border glow gradient -->
+    <linearGradient id="frameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f0ff"/>
+      <stop offset="50%" stop-color="#0077ff"/>
+      <stop offset="100%" stop-color="#00e5ff"/>
+    </linearGradient>
+
+    <filter id="glow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="5.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Rounded app-icon squircle -->
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#bgGrad)" stroke="url(#frameGrad)" stroke-width="3.5" stroke-opacity="0.72"/>
+  <rect x="16" y="16" width="224" height="224" rx="47" fill="none" stroke="#00e5ff" stroke-width="1" stroke-opacity="0.22"/>
+
+  <!-- Volumetric halo -->
+  <circle cx="128" cy="128" r="102" fill="url(#haloGrad)"/>
+
+  <!-- Outer segmented HUD ring -->
+  <g filter="url(#glow)">
+    <circle cx="128" cy="128" r="88" fill="none" stroke="#00e5ff" stroke-width="2.2" stroke-opacity="0.55" stroke-dasharray="36 12 14 10 48 12"/>
+    <circle cx="128" cy="128" r="76" fill="none" stroke="#2f9bff" stroke-width="4" stroke-opacity="0.45" stroke-dasharray="18 10"/>
+  </g>
+
+  <!-- Tick marks around arc ring -->
+  <g stroke="#7cf4ff" stroke-width="2" stroke-opacity="0.65" stroke-linecap="round">
+    <line x1="128" y1="26" x2="128" y2="38"/>
+    <line x1="128" y1="218" x2="128" y2="230"/>
+    <line x1="26" y1="128" x2="38" y2="128"/>
+    <line x1="218" y1="128" x2="230" y2="128"/>
+    <line x1="56" y1="56" x2="64" y2="64"/>
+    <line x1="192" y1="192" x2="200" y2="200"/>
+    <line x1="200" y1="56" x2="192" y2="64"/>
+    <line x1="64" y1="192" x2="56" y2="200"/>
+  </g>
+
+  <!-- Counter-angled neural orbital ellipses -->
+  <g fill="none" filter="url(#glow)">
+    <ellipse cx="128" cy="128" rx="74" ry="30" transform="rotate(-28 128 128)" stroke="#00e5ff" stroke-width="2.2" stroke-opacity="0.88"/>
+    <ellipse cx="128" cy="128" rx="74" ry="30" transform="rotate(32 128 128)" stroke="#62efff" stroke-width="1.8" stroke-opacity="0.72"/>
+    <ellipse cx="128" cy="128" rx="64" ry="24" transform="rotate(86 128 128)" stroke="#2f9bff" stroke-width="1.5" stroke-opacity="0.6"/>
+  </g>
+
+  <!-- Inner reactor ring -->
+  <circle cx="128" cy="128" r="46" fill="none" stroke="#9bf8ff" stroke-width="2" stroke-opacity="0.75" filter="url(#glow)"/>
+  <circle cx="128" cy="128" r="38" fill="none" stroke="#00e5ff" stroke-width="1.2" stroke-dasharray="6 5" stroke-opacity="0.8"/>
+
+  <!-- Energy core -->
+  <circle cx="128" cy="128" r="34" fill="url(#coreGrad)" filter="url(#glow)"/>
+  <circle cx="128" cy="128" r="15" fill="#ffffff" fill-opacity="0.96"/>
+
+  <!-- Orbiting neural nodes -->
+  <g fill="#e6fcff" filter="url(#glow)">
+    <circle cx="188" cy="96" r="4.2"/>
+    <circle cx="70" cy="158" r="3.6"/>
+    <circle cx="176" cy="166" r="3.2"/>
+    <circle cx="96" cy="68" r="3.0"/>
+    <circle cx="128" cy="192" r="2.8"/>
+  </g>
+
+  <!-- Subtle bottom wordmark -->
+  <text x="128" y="236" text-anchor="middle" font-family="Ubuntu, DejaVu Sans, sans-serif" font-size="13" font-weight="700" letter-spacing="4.2" fill="#8df3ff" fill-opacity="0.85">JTRON</text>
+</svg>
